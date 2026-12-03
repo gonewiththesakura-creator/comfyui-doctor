@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ComfyUI-Doctor Online · ComfyUI 工作流免费在线体检 &amp; Wan 2.2 / 12G 显存诊断</title>
+  <meta name="description" content="100% 浏览器本地运行的 ComfyUI JSON 工作流免费诊断工具：秒查断链、Wan 2.2 4k+1 帧率对齐错误、12G 显存 OOM 风险与采样步数优化。" />
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #131823;
+      --panel-2: #19202e;
+      --border: #263042;
+      --text: #e6ecf5;
+      --muted: #93a1b8;
+      --accent: #7c5cff;
+      --accent-2: #22d3ee;
+      --err: #fb7185;
+      --warn: #fbbf24;
+      --info: #38bdf8;
+      --ok: #34d399;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(1200px 600px at 15% -10%, rgba(124,92,255,.18), transparent 60%),
+                  radial-gradient(900px 500px at 90% 0%, rgba(34,211,238,.12), transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+    a { color: var(--accent-2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 28px 18px 64px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; margin-bottom: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 18px;
+      box-shadow: 0 8px 24px rgba(124,92,255,.32);
+    }
+    h1 { font-size: 1.35rem; margin: 0; }
+    .sub { color: var(--muted); font-size: .9rem; margin: 2px 0 0; }
+    .top-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+      padding: 8px 14px; border-radius: 10px; font-size: .88rem; cursor: pointer; font-weight: 600;
+      transition: .15s ease; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #5b45f0);
+      border-color: transparent; color: #fff;
+    }
+    .btn-cyan {
+      background: rgba(34,211,238,.12); border-color: rgba(34,211,238,.45); color: #67e8f9;
+    }
+    .card {
+      background: rgba(19,24,35,.92); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; margin-bottom: 18px; backdrop-filter: blur(8px);
+    }
+    .dropzone {
+      border: 2px dashed #33415c; border-radius: 12px; padding: 28px 18px; text-align: center;
+      background: rgba(25,32,46,.55); cursor: pointer; transition: .15s ease;
+    }
+    .dropzone.dragover { border-color: var(--accent-2); background: rgba(34,211,238,.08); }
+    .dropzone strong { display: block; font-size: 1.02rem; margin-bottom: 6px; }
+    .dropzone span { color: var(--muted); font-size: .88rem; }
+    textarea {
+      width: 100%; min-height: 128px; margin-top: 14px; padding: 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: #0d111a; color: #d5e0f2;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; resize: vertical;
+    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; justify-content: space-between; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+    }
+    .stat .k { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+    .stat .v { font-size: 1.35rem; font-weight: 800; margin-top: 2px; }
+    .v-err { color: var(--err); } .v-warn { color: var(--warn); } .v-info { color: var(--info); } .v-ok { color: var(--ok); }
+    .finding {
+      border: 1px solid var(--border); border-left-width: 4px; border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 10px; background: var(--panel-2);
+    }
+    .sev-error { border-left-color: var(--err); }
+    .sev-warning { border-left-color: var(--warn); }
+    .sev-info { border-left-color: var(--info); }
+    .finding-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; font-size: .86rem; }
+    .badge {
+      padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: .72rem; letter-spacing: .04em;
+    }
+    .b-error { background: rgba(251,113,133,.16); color: var(--err); }
+    .b-warning { background: rgba(251,191,36,.16); color: var(--warn); }
+    .b-info { background: rgba(56,189,248,.16); color: var(--info); }
+    .code-tag { font-family: ui-monospace, monospace; color: #cbd5e1; background: #0d111a; padding: 2px 7px; border-radius: 6px; font-size: .78rem; }
+    .msg { font-size: .94rem; margin: 2px 0; }
+    .sug { font-size: .86rem; color: var(--muted); margin: 4px 0 0; }
+    .promo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 12px; }
+    .promo {
+      background: linear-gradient(180deg, rgba(25,32,46,.95), rgba(16,21,31,.95));
+      border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .promo h3 { margin: 0 0 6px; font-size: 1rem; }
+    .promo p { margin: 0 0 12px; font-size: .86rem; color: var(--muted); }
+    .price-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .price { font-weight: 800; color: var(--ok); font-size: 1.05rem; }
+    footer { text-align: center; color: var(--muted); font-size: .82rem; margin-top: 26px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">CD</div>
+        <div>
+          <h1 id="t-title">ComfyUI-Doctor 在线工作流体检器</h1>
+          <p class="sub" id="t-sub">100% 浏览器纯本地分析，不上传任何工作流文件 · 支持 UI JSON 与 API Prompt JSON</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn" id="langBtn" type="button">EN / 中文</button>
+        <a class="btn" href="https://github.com/gonewiththesakura-creator/comfyui-doctor" target="_blank" rel="noopener">GitHub CLI (MIT)</a>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="dropzone" id="dropzone">
+        <strong id="t-drop-title">拖拽 ComfyUI `.json` 工作流到这里，或点击选择文件</strong>
+        <span id="t-drop-sub">支持 Wan 2.2 帧数对齐 (4k+1)、12G 显存 OOM 预警、断链与 VHS FPS 错位诊断</span>
+        <input type="file" id="fileInput" accept=".json,application/json" class="hidden" />
+      </div>
+      <textarea id="jsonInput" placeholder="或者直接把 ComfyUI 工作流 JSON 粘贴到这里..."></textarea>
+      <div class="toolbar">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" id="runBtn" type="button">立即体检 / Run Scan</button>
+          <button class="btn btn-cyan" id="sampleBtn" type="button">加载 12G 显存故障示例 (Wan 2.2)</button>
+          <button class="btn" id="clearBtn" type="button">清空</button>
+        </div>
+        <span id="fileMeta" style="color:var(--muted);font-size:.84rem;"></span>
+      </div>
+    </section>
+
+    <section class="card hidden" id="resultCard">
+      <div class="stats" id="statsGrid"></div>
+      <div id="findingsList"></div>
+    </section>
+
+    <section class="card">
+      <h2 id="t-pro-title" style="margin:0 0 6px;font-size:1.1rem;">需要一键自动修复副本 + 完整 12G 显存实战工作流？</h2>
+      <p id="t-pro-sub" style="margin:0;color:var(--muted);font-size:.88rem;">
+        开源 CLI 核心永久免费（MIT）。如果你想直接拿走开箱即用的整合包与双端部署脚本，欢迎在爱发电支持作者：
+      </p>
+      <div class="promo-grid">
+        <div class="promo">
+          <div>
+            <h3>ComfyUI-Doctor 懒人实战包</h3>
+            <p>Windows 双击拖拽直接体检 + 自动输出 <code>--fix-12g</code> 安全降显存副本 +《12G 显存实战调优手册》。</p>
+          </div>
+          <div class="price-row">
+            <span class="price">¥29</span>
+            <a class="btn btn-primary" href="https://afdian.com/item/5099d848ef1c11f1931d525400c8052f" target="_blank" rel="noopener">获取实战包 →</a>
+          </div>
+        </div>
+        <div class="promo">
+          <div>
+            <h3>Wan 2.2 动作迁移 12G 实测整合包</h3>
+            <p>包含 RTX 3060 12G 实测修复版 11s 动作迁移工作流 + AI 漫剧 5300 资产库与避坑指南。</p>
+          </div>
+          <div class="price-row">
+            <span class="price">¥39</span>
+            <a class="btn" href="https://afdian.com/item/20a7e1dcef0011f1950f525400c8052f" target="_blank" rel="noopener">查看整合包 →</a>
+          </div>
+        </div>
+        <div class="promo">
+          <div>
+            <h3>Agent Receipt AI 编程防烧钱看板</h3>
+            <p>Claude Code / Codex Token 成本统计 + 零依赖 HTML 可视化报表 + 预算熔断 Hook 模板。</p>
+          </div>
+          <div class="price-row">
+            <span class="price">¥29</span>
+            <a class="btn" href="https://afdian.com/item/08e4520eef0711f183a052540025c377" target="_blank" rel="noopener">查看工具包 →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Sakura Dev Studio · Zero-Upload Local Browser Diagnostics ·
+      <a href="https://afdian.com/a/AIwenXZ" target="_blank" rel="noopener">爱发电主页</a> ·
+      <a href="https://sakura.dreamapi.club" target="_blank" rel="noopener">sakura.dreamapi.club</a>
+    </footer>
+  </div>
+
+  <script>
+  (function (root) {
+    const VIDEO_NODE_HINTS = ["wan", "vhs_", "video", "animate", "hunyuan", "ltx", "cogvideo", "mochi"];
+    const MODEL_LOADER_FIELDS = ["ckpt_name", "unet_name", "vae_name", "clip_name", "lora_name"];
+    const WAN_FRAME_HINTS = ["wan", "hunyuan", "ltx", "animate"];
+
+    function isVideoNode(t) {
+      const low = String(t || "").toLowerCase();
+      return VIDEO_NODE_HINTS.some((h) => low.includes(h));
+    }
+    function isWanFrameNode(t) {
+      const low = String(t || "").toLowerCase();
+      return WAN_FRAME_HINTS.some((h) => low.includes(h));
+    }
+    function align4kPlus1Down(frames) {
+      if (frames <= 1) return frames;
+      if (frames < 5) return 5;
+      return Math.floor((frames - 1) / 4) * 4 + 1;
+    }
+
+    function detectFormat(data) {
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("Workflow JSON root must be an object.");
+      }
+      if (Array.isArray(data.nodes)) return "ui";
+      const vals = Object.values(data);
+      if (vals.length > 0 && vals.every((v) => v && typeof v === "object" && "class_type" in v)) {
+        return "api";
+      }
+      throw new Error("Unrecognized ComfyUI JSON format (expected UI 'nodes'/'links' or API prompt dict).");
+    }
+
+    function extractNodeFieldsUI(node) {
+      const ntype = String(node.type || "");
+      const low = ntype.toLowerCase();
+      const wv = node.widgets_values;
+      const fields = {};
+      if (wv && typeof wv === "object" && !Array.isArray(wv)) {
+        for (const [k, v] of Object.entries(wv)) {
+          if (k !== "videopreview") fields[k] = v;
+        }
+        return fields;
+      }
+      if (!Array.isArray(wv)) return fields;
+      if (low.includes("unetloader") && wv.length >= 2) {
+        fields.unet_name = wv[0]; fields.weight_dtype = wv[1];
+      } else if (low.includes("checkpointloader") && wv.length >= 1) {
+        fields.ckpt_name = wv[0];
+      } else if (low.includes("vaeloader") && wv.length >= 1) {
+        fields.vae_name = wv[0];
+      } else if (low.includes("cliploader") && wv.length >= 1) {
+        fields.clip_name = wv[0];
+      } else if (low.includes("loraloader") && wv.length >= 1) {
+        fields.lora_name = wv[0];
+      } else if (low.includes("ksampler") && wv.length >= 3) {
+        if (typeof wv[2] === "number") fields.steps = wv[2];
+      } else if (low.includes("emptylatentimage") && wv.length >= 3) {
+        fields.width = wv[0]; fields.height = wv[1]; fields.batch_size = wv[2];
+      } else if (["wanimagetovideo", "wananimatetovideo", "emptyhunyuanlatentvideo", "emptywanlatentvideo"].some((k) => low.includes(k)) && wv.length >= 4) {
+        fields.width = wv[0]; fields.height = wv[1]; fields.length = wv[2]; fields.batch_size = wv[3];
+      }
+      return fields;
+    }
+
+    function checkCommonFields(nodeId, nodeType, fields, findings, linkedSet) {
+      const linked = linkedSet || new Set();
+      const low = String(nodeType || "").toLowerCase();
+
+      for (const mf of MODEL_LOADER_FIELDS) {
+        if (mf in fields && !linked.has(mf)) {
+          const val = fields[mf];
+          if (val === null || val === undefined || (typeof val === "string" && !val.trim())) {
+            findings.push({
+              severity: "error", nodeId, nodeType, code: "EMPTY_MODEL_INPUT",
+              message: `Model field '${mf}' is empty or unset.`,
+              suggestion: `Select a valid checkpoint/weight file for '${mf}'.`
+            });
+          }
+        }
+      }
+
+      if (isWanFrameNode(nodeType)) {
+        for (const fk of ["length", "num_frames", "frames"]) {
+          if (fk in fields && !linked.has(fk)) {
+            const fv = fields[fk];
+            if (typeof fv === "number" && Number.isFinite(fv) && Math.trunc(fv) > 1) {
+              const iv = Math.trunc(fv);
+              if ((iv - 1) % 4 !== 0) {
+                const target = align4kPlus1Down(iv);
+                findings.push({
+                  severity: "warning", nodeId, nodeType, code: "WAN_FRAME_NOT_4K_PLUS_1",
+                  message: `'${fk}' = ${iv}, does not satisfy Wan 4k+1 rule.`,
+                  suggestion: `Adjust '${fk}' to ${target} (or ${target + 4}) to avoid tail frame truncation or tensor mismatch.`
+                });
+              }
+            }
+          }
+        }
+      }
+
+      const w = fields.width, h = fields.height;
+      if (typeof w === "number" && typeof h === "number" && !linked.has("width") && !linked.has("height")) {
+        const area = Math.trunc(w) * Math.trunc(h);
+        const isVid = isVideoNode(nodeType);
+        const limit = isVid ? 720 * 1280 : 1024 * 1024;
+        if (area > limit) {
+          findings.push({
+            severity: "warning", nodeId, nodeType, code: "VRAM_12G_HIGH_RESOLUTION",
+            message: `Resolution ${Math.trunc(w)}x${Math.trunc(h)} (${area.toLocaleString()} px) risks 12G VRAM OOM (${isVid ? "video" : "image"} limit ${limit.toLocaleString()} px).`,
+            suggestion: "Lower resolution (e.g. 480x832 for Wan video or <=1024x1024 for images) or use --fix-12g."
+          });
+        }
+      }
+
+      const bs = fields.batch_size;
+      if (typeof bs === "number" && Math.trunc(bs) > 1 && !linked.has("batch_size")) {
+        findings.push({
+          severity: "warning", nodeId, nodeType, code: "VRAM_12G_BATCH_SIZE",
+          message: `batch_size=${Math.trunc(bs)} multiplies peak VRAM usage on 12G GPUs.`,
+          suggestion: "Set batch_size to 1 on 12G GPUs."
+        });
+      }
+
+      const wd = fields.weight_dtype;
+      if (typeof wd === "string" && wd.toLowerCase() === "fp32" && !linked.has("weight_dtype")) {
+        findings.push({
+          severity: "warning", nodeId, nodeType, code: "VRAM_12G_FP32_WEIGHTS",
+          message: "weight_dtype='fp32' doubles VRAM footprint vs fp8/fp16.",
+          suggestion: "Switch weight_dtype to 'fp8_e4m3fn' (or 'fp8_e4m3fn_fast') for 12G VRAM."
+        });
+      }
+
+      const steps = fields.steps;
+      if (low.includes("sampler") && typeof steps === "number" && Math.trunc(steps) > 40 && !linked.has("steps")) {
+        findings.push({
+          severity: "info", nodeId, nodeType, code: "HIGH_SAMPLER_STEPS",
+          message: `Sampler steps=${Math.trunc(steps)} (>40) may significantly slow generation.`,
+          suggestion: "Consider 20-35 steps (or 4-8 steps if using LightX2V/distill LoRAs)."
+        });
+      }
+    }
+
+    function diagnoseWorkflow(data) {
+      const format = detectFormat(data);
+      const findings = [];
+
+      if (format === "ui") {
+        const nodes = data.nodes || [];
+        const links = data.links || [];
+        const nodeMap = new Map();
+        for (const n of nodes) {
+          if (n && typeof n === "object" && n.id !== undefined) nodeMap.set(Number(n.id), n);
+        }
+        const linkIds = new Set();
+        const connectedNodes = new Set();
+        for (const lk of links) {
+          if (!Array.isArray(lk) || lk.length < 5) {
+            findings.push({ severity: "error", nodeId: "?", nodeType: "links", code: "MALFORMED_LINK", message: `Malformed link entry: ${JSON.stringify(lk)}`, suggestion: "Repair or delete malformed link." });
+            continue;
+          }
+          const lid = Number(lk[0]), srcId = Number(lk[1]), dstId = Number(lk[3]);
+          linkIds.add(lid);
+          if (!nodeMap.has(srcId)) {
+            findings.push({ severity: "error", nodeId: String(srcId), nodeType: "link", code: "BROKEN_LINK_SOURCE", message: `Link #${lid} references missing source node ${srcId}.`, suggestion: "Reconnect or delete dangling link." });
+          } else connectedNodes.add(srcId);
+          if (!nodeMap.has(dstId)) {
+            findings.push({ severity: "error", nodeId: String(dstId), nodeType: "link", code: "BROKEN_LINK_TARGET", message: `Link #${lid} references missing target node ${dstId}.`, suggestion: "Reconnect or delete dangling link." });
+          } else connectedNodes.add(dstId);
+        }
+
+        const loaderFps = [];
+        for (const n of nodes) {
+          if (String(n.type || "").toLowerCase().includes("loadvideo")) {
+            const f = extractNodeFieldsUI(n);
+            if (typeof f.force_rate === "number" && f.force_rate > 0) loaderFps.push([String(n.id), f.force_rate]);
+          }
+        }
+
+        for (const n of nodes) {
+          const nidNum = Number(n.id ?? -1);
+          const nid = String(nidNum);
+          const ntype = String(n.type || "Unknown");
+          const linkedInputs = new Set();
+          for (const inp of (n.inputs || [])) {
+            if (inp && inp.link !== null && inp.link !== undefined) {
+              linkedInputs.add(String(inp.name || ""));
+              const lid = Number(inp.link);
+              if (!linkIds.has(lid)) {
+                findings.push({ severity: "error", nodeId: nid, nodeType: ntype, code: "MISSING_INPUT_LINK", message: `Input '${inp.name}' references missing link #${lid}.`, suggestion: "Re-wire the missing input connection." });
+              }
+            }
+          }
+          for (const out of (n.outputs || [])) {
+            for (const lidRaw of (out && out.links) || []) {
+              const lid = Number(lidRaw);
+              if (!linkIds.has(lid)) {
+                findings.push({ severity: "error", nodeId: nid, nodeType: ntype, code: "MISSING_OUTPUT_LINK", message: `Output '${out.name}' references missing link #${lid}.`, suggestion: "Clean stale output link ID." });
+              }
+            }
+          }
+          if (nodes.length > 1 && !connectedNodes.has(nidNum) && !["Note", "MarkdownNote", "Reroute"].includes(ntype)) {
+            findings.push({ severity: "info", nodeId: nid, nodeType: ntype, code: "ORPHAN_NODE", message: "Node has no incoming or outgoing links.", suggestion: "Connect or remove unused node." });
+          }
+
+          const fields = extractNodeFieldsUI(n);
+          checkCommonFields(nid, ntype, fields, findings, linkedInputs);
+
+          if (ntype.toLowerCase().includes("videocombine") && !linkedInputs.has("frame_rate")) {
+            if (typeof fields.frame_rate === "number" && loaderFps.length > 0) {
+              for (const [srcNid, srcFps] of loaderFps) {
+                if (Math.abs(fields.frame_rate - srcFps) > 0.01) {
+                  findings.push({
+                    severity: "warning", nodeId: nid, nodeType: ntype, code: "FPS_MISMATCH",
+                    message: `VHS_VideoCombine frame_rate=${fields.frame_rate} differs from VHS_LoadVideo (node ${srcNid}) force_rate=${srcFps}.`,
+                    suggestion: `Sync frame_rate to ${srcFps} to avoid audio/video drift.`
+                  });
+                  break;
+                }
+              }
+            }
+          }
+        }
+        return { format, nodeCount: nodes.length, findings };
+      }
+
+      // API format
+      const nodeIds = new Set(Object.keys(data));
+      const referenced = new Set();
+      const loaderFps = [];
+      for (const [nid, n] of Object.entries(data)) {
+        const inputs = (n && n.inputs) || {};
+        if (String(n.class_type || "").toLowerCase().includes("loadvideo")) {
+          if (typeof inputs.force_rate === "number" && inputs.force_rate > 0) loaderFps.push([String(nid), inputs.force_rate]);
+        }
+        for (const val of Object.values(inputs)) {
+          if (Array.isArray(val) && val.length === 2 && typeof val[0] === "string") referenced.add(val[0]);
+        }
+      }
+      for (const [nid, n] of Object.entries(data)) {
+        const ntype = String(n.class_type || "Unknown");
+        const inputs = (n && n.inputs) || {};
+        const linked = new Set();
+        for (const [k, val] of Object.entries(inputs)) {
+          if (Array.isArray(val) && val.length === 2) {
+            linked.add(k);
+            if (!nodeIds.has(String(val[0]))) {
+              findings.push({ severity: "error", nodeId: String(nid), nodeType: ntype, code: "BROKEN_API_REF", message: `Input '${k}' references missing node '${val[0]}'.`, suggestion: "Fix or re-export API prompt." });
+            }
+          }
+        }
+        checkCommonFields(String(nid), ntype, inputs, findings, linked);
+        if (ntype.toLowerCase().includes("videocombine") && !linked.has("frame_rate") && typeof inputs.frame_rate === "number") {
+          for (const [srcNid, srcFps] of loaderFps) {
+            if (Math.abs(inputs.frame_rate - srcFps) > 0.01) {
+              findings.push({
+                severity: "warning", nodeId: String(nid), nodeType: ntype, code: "FPS_MISMATCH",
+                message: `VHS_VideoCombine frame_rate=${inputs.frame_rate} differs from node ${srcNid} force_rate=${srcFps}.`,
+                suggestion: `Sync frame_rate to ${srcFps}.`
+              });
+              break;
+            }
+          }
+        }
+        if (nodeIds.size > 1 && !referenced.has(String(nid)) && linked.size === 0) {
+          findings.push({ severity: "info", nodeId: String(nid), nodeType: ntype, code: "ORPHAN_NODE", message: "Node has no links.", suggestion: "Connect or remove unused node." });
+        }
+      }
+      return { format, nodeCount: nodeIds.size, findings };
+    }
+
+    if (typeof module !== "undefined" && module.exports) {
+      module.exports = { diagnoseWorkflow, detectFormat };
+    }
+    if (typeof document === "undefined") return;
+
+    const SAMPLE_BROKEN_WAN = {
+      nodes: [
+        { id: 1, type: "UNETLoader", widgets_values: ["wan2.2_animate_14B.safetensors", "fp32"], outputs: [{ name: "MODEL", links: [1] }] },
+        { id: 2, type: "LoraLoader", widgets_values: ["", 1.0, 1.0], inputs: [{ name: "model", link: 1 }], outputs: [{ name: "MODEL", links: [2] }] },
+        { id: 3, type: "WanAnimateToVideo", widgets_values: [1280, 960, 82, 2], inputs: [{ name: "clip_vision_output", link: 999 }], outputs: [{ name: "positive", links: [3] }] },
+        { id: 4, type: "KSampler", widgets_values: [42, "fixed", 50, 7.0, "euler", "simple", 1.0], inputs: [{ name: "model", link: 2 }, { name: "positive", link: 3 }] },
+        { id: 5, type: "VHS_LoadVideo", widgets_values: { force_rate: 16 }, outputs: [] },
+        { id: 6, type: "VHS_VideoCombine", widgets_values: { frame_rate: 24 }, inputs: [] }
+      ],
+      links: [
+        [1, 1, 0, 2, 0, "MODEL"],
+        [2, 2, 0, 4, 0, "MODEL"],
+        [3, 3, 0, 4, 1, "CONDITIONING"]
+      ]
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+
+    let lang = "zh";
+    $("langBtn").addEventListener("click", () => {
+      lang = lang === "zh" ? "en" : "zh";
+      $("t-title").textContent = lang === "zh" ? "ComfyUI-Doctor 在线工作流体检器" : "ComfyUI-Doctor Online Workflow Checker";
+      $("t-sub").textContent = lang === "zh"
+        ? "100% 浏览器纯本地分析，不上传任何工作流文件 · 支持 UI JSON 与 API Prompt JSON"
+        : "100% client-side browser diagnostics — zero uploads · Supports ComfyUI UI & API JSON";
+      $("t-drop-title").textContent = lang === "zh" ? "拖拽 ComfyUI `.json` 工作流到这里，或点击选择文件" : "Drop your ComfyUI `.json` workflow here, or click to choose a file";
+      $("t-drop-sub").textContent = lang === "zh"
+        ? "支持 Wan 2.2 帧数对齐 (4k+1)、12G 显存 OOM 预警、断链与 VHS FPS 错位诊断"
+        : "Checks broken links, Wan 2.2 4k+1 frames, 12G VRAM OOM risks & VHS FPS mismatches";
+      $("t-pro-title").textContent = lang === "zh" ? "需要一键自动修复副本 + 完整 12G 显存实战工作流？" : "Want 1-Click Auto-Fix (--fix-12g) + Tested 12G VRAM Workflows?";
+    });
+
+    function renderResult(res) {
+      $("resultCard").classList.remove("hidden");
+      const errCount = res.findings.filter((f) => f.severity === "error").length;
+      const warnCount = res.findings.filter((f) => f.severity === "warning").length;
+      const infoCount = res.findings.filter((f) => f.severity === "info").length;
+
+      $("statsGrid").innerHTML = `
+        <div class="stat"><div class="k">FORMAT</div><div class="v">${escapeHtml(res.format.toUpperCase())}</div></div>
+        <div class="stat"><div class="k">NODES</div><div class="v">${res.nodeCount}</div></div>
+        <div class="stat"><div class="k">ERRORS</div><div class="v ${errCount ? "v-err" : "v-ok"}">${errCount}</div></div>
+        <div class="stat"><div class="k">WARNINGS</div><div class="v ${warnCount ? "v-warn" : "v-ok"}">${warnCount}</div></div>
+        <div class="stat"><div class="k">INFO</div><div class="v v-info">${infoCount}</div></div>
+      `;
+
+      if (res.findings.length === 0) {
+        $("findingsList").innerHTML = `<div class="finding" style="border-left-color:var(--ok);">
+          <div class="finding-head"><span class="badge" style="background:rgba(52,211,153,.18);color:var(--ok);">HEALTHY</span></div>
+          <div class="msg">未发现断链、Wan 4k+1 帧错位或 12G 显存明显风险（0 errors / 0 warnings）。</div>
+        </div>`;
+        return;
+      }
+
+      $("findingsList").innerHTML = res.findings.map((f) => `
+        <div class="finding sev-${escapeHtml(f.severity)}">
+          <div class="finding-head">
+            <span class="badge b-${escapeHtml(f.severity)}">${escapeHtml(f.severity.toUpperCase())}</span>
+            <span class="code-tag">${escapeHtml(f.code)}</span>
+            <span style="color:var(--muted);">Node #${escapeHtml(f.nodeId)} · ${escapeHtml(f.nodeType)}</span>
+          </div>
+          <div class="msg">${escapeHtml(f.message)}</div>
+          <div class="sug">建议 / Fix: ${escapeHtml(f.suggestion)}</div>
+        </div>
+      `).join("");
+    }
+
+    function runDiagnosis() {
+      const raw = $("jsonInput").value.trim();
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        renderResult(diagnoseWorkflow(parsed));
+      } catch (e) {
+        $("resultCard").classList.remove("hidden");
+        $("statsGrid").innerHTML = "";
+        $("findingsList").innerHTML = `<div class="finding sev-error"><div class="finding-head"><span class="badge b-error">PARSE ERROR</span></div><div class="msg">${escapeHtml(e.message)}</div></div>`;
+      }
+    }
+
+    $("runBtn").addEventListener("click", runDiagnosis);
+    $("clearBtn").addEventListener("click", () => {
+      $("jsonInput").value = ""; $("fileMeta").textContent = ""; $("resultCard").classList.add("hidden");
+    });
+    $("sampleBtn").addEventListener("click", () => {
+      $("jsonInput").value = JSON.stringify(SAMPLE_BROKEN_WAN, null, 2);
+      $("fileMeta").textContent = "Sample: Broken Wan 2.2 12G Workflow";
+      runDiagnosis();
+    });
+
+    const dz = $("dropzone");
+    const fi = $("fileInput");
+    dz.addEventListener("click", () => fi.click());
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault(); dz.classList.remove("dragover");
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) readJsonFile(file);
+    });
+    fi.addEventListener("change", () => { if (fi.files && fi.files[0]) readJsonFile(fi.files[0]); });
+
+    function readJsonFile(file) {
+      $("fileMeta").textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
+      const reader = new FileReader();
+      reader.onload = () => { $("jsonInput").value = String(reader.result || ""); runDiagnosis(); };
+      reader.readAsText(file);
+    }
+  })(typeof globalThis !== "undefined" ? globalThis : window);
+  </script>
+</body>
+</html>
