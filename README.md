@@ -1,5 +1,7 @@
 # ComfyUI-Doctor
 
+> 🌐 **免费在线工作流体检（免安装、纯浏览器本地运行不上传文件）**：https://gonewiththesakura-creator.github.io/comfyui-doctor/
+
 零依赖（仅 Python 3.12 标准库）的 **ComfyUI 工作流体检、Wan 2.2 FPS/帧数对齐检测、12G 显存 OOM 风险诊断与一键修复工具**。同时支持标准 UI 导出格式（`nodes` / `links`）与 API Prompt JSON 格式。
 
 A zero-dependency Python 3.12 CLI & library that diagnoses ComfyUI workflows (both UI and API formats) for broken links, Wan 2.2 `4k+1` frame / FPS mismatches, and 12G VRAM OOM risks, with a safe `--fix-12g` patcher and self-contained HTML reports.
