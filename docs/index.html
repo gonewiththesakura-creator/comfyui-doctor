@@ -530,7 +530,23 @@
         return;
       }
 
-      $("findingsList").innerHTML = res.findings.map((f) => `
+      const fixable = res.findings.filter((f) =>
+        ["WAN_FRAME_NOT_4K_PLUS_1", "VRAM_12G_HIGH_RESOLUTION", "VRAM_12G_BATCH_SIZE", "VRAM_12G_FP32_WEIGHTS", "FPS_MISMATCH"].includes(f.code)
+      ).length;
+      const fixBanner = fixable > 0 ? `
+        <div class="finding" style="border-left-color:var(--accent);background:rgba(124,92,255,.10);margin-bottom:14px;">
+          <div class="finding-head">
+            <span class="badge" style="background:rgba(124,92,255,.25);color:#ddd6fe;">AUTO-FIX PREVIEW</span>
+            <span>检测到 <strong>${fixable}</strong> 项可通过 <code>--fix-12g</code> 自动安全修复的 12G 显存 / Wan 2.2 参数</span>
+          </div>
+          <div class="msg">想免折腾直接生成修复版 JSON 并对照《12G 显存调优手册》？立即获取 Windows 双击拖拽懒人包（¥29）或 12G 实测 Wan 2.2 动作迁移整合包（¥39）：</div>
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn btn-primary" href="https://afdian.com/item/5099d848ef1c11f1931d525400c8052f" target="_blank" rel="noopener">一键修复懒人包 (¥29) →</a>
+            <a class="btn btn-cyan" href="https://afdian.com/item/20a7e1dcef0011f1950f525400c8052f" target="_blank" rel="noopener">12G Wan 2.2 实测整合包 (¥39) →</a>
+          </div>
+        </div>` : "";
+
+      $("findingsList").innerHTML = fixBanner + res.findings.map((f) => `
         <div class="finding sev-${escapeHtml(f.severity)}">
           <div class="finding-head">
             <span class="badge b-${escapeHtml(f.severity)}">${escapeHtml(f.severity.toUpperCase())}</span>
