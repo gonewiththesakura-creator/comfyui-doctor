@@ -26,4 +26,4 @@ python -m unittest discover -s tests -v
 
 ## Windows 懒人拖拽包与支持 / Pro Pack & Support
 
-- 核心脚本完全基于 MIT 协议开源。如需 **Windows 双击拖拽直接生成 HTML 体检报告与一键修复副本的批处理懒人包 + 《12G 显存实战调优手册》**，可访问创作者主页获取整合包支持维护：[爱发电 · Sakura Dev Studio](https://afdian.com/a/AIwenXZ)。
+- 核心脚本完全基于 MIT 协议开源。如需 **Windows 双击拖拽直接生成 HTML 体检报告与一键修复副本的批处理懒人包 + 《12G 显存实战调优手册》**，可直接获取整合包支持维护：[ComfyUI-Doctor 懒人实战包（¥29）](https://afdian.com/item/5099d848ef1c11f1931d525400c8052f) · [创作者主页](https://afdian.com/a/AIwenXZ)。
